@@ -53,7 +53,9 @@ h1 i{width:10px;height:10px;border-radius:50%;background:var(--live);box-shadow:
 .chip{flex:none;min-height:38px;padding:0 14px;border-radius:19px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.live[aria-pressed=true]{background:var(--live);border-color:var(--live);color:#fff}
-.chip input{font:inherit;color:inherit;background:none;border:0;font-size:16px;width:9.5em}
+.dp{position:relative;display:flex;align-items:center;gap:6px}
+.dp svg{width:16px;height:16px}
+.dp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
 .dates .chip{min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:6px 10px}
 .dates .chip small{font-size:11px;font-weight:500;opacity:.7}
 </style>
@@ -148,7 +150,8 @@ function renderTabs(){
   const labels=['Dün','Bugün','Yarın'];
   const days=[-1,0,1].map(o=>{const d=new Date();d.setDate(d.getDate()+o);return `<button class="chip" data-day="${o}" aria-pressed="${!st.custom&&st.day===o}">${labels[o+1]}<small>${d.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</small></button>`}).join('');
   const cv=st.custom?`${st.custom.getFullYear()}-${pad(st.custom.getMonth()+1)}-${pad(st.custom.getDate())}`:'';
-  $('dates').innerHTML=days+`<label class="chip" aria-pressed="${!!st.custom}"><input type="date" id="dpick" value="${cv}" aria-label="Tarih seç"></label>`;
+  const cl=st.custom?st.custom.toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'Tarih seç';
+  $('dates').innerHTML=days+`<label class="chip dp" aria-pressed="${!!st.custom}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${cl}<input type="date" id="dpick" value="${cv}" aria-label="Tarih seç"></label>`;
   const S=SPORTS[st.sport],cur=st.league[st.sport];
   $('leagues').innerHTML=`<button class="chip live" id="liveb" aria-pressed="${st.liveOnly}">● Canlı</button>`+
     [['all',S.all],...S.leagues].map(([k,n])=>`<button class="chip" data-lg="${k}" aria-pressed="${cur===k}">${n}</button>`).join('');
@@ -291,6 +294,7 @@ function closeSheet(){$('sheet').classList.remove('open');st.openId=null}
 
 document.querySelector('.sports').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.dataset.s===st.sport)return;st.sport=b.dataset.s;store.set('sport',st.sport);st.prev={};renderTabs();load()});
 $('dates').addEventListener('click',ev=>{const b=ev.target.closest('button[data-day]');if(!b)return;st.day=+b.dataset.day;st.custom=null;renderTabs();load()});
+$('dates').addEventListener('click',ev=>{if(ev.target.id==='dpick'){try{ev.target.showPicker()}catch{}}});
 $('dates').addEventListener('change',ev=>{if(ev.target.id!=='dpick'||!ev.target.value)return;const[y,m,d]=ev.target.value.split('-').map(Number);st.custom=new Date(y,m-1,d);renderTabs();load()});
 $('leagues').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.id==='liveb'){st.liveOnly=!st.liveOnly;renderTabs();render();return}
